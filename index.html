@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Arcana — El Oráculo del Tarot</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c9a84c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arcana">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --gold-dim: #7a6530;
+    --ink: #0a0a0f;
+    --deep: #080810;
+    --mist: #1a1a2e;
+    --card-back: #0e0e1a;
+    --text: #e8dfc0;
+    --text-dim: #a09070;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'IM Fell English', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* Starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(201,168,76,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 15%, rgba(201,168,76,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 80%, rgba(201,168,76,0.35) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 60%, rgba(201,168,76,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 70%, rgba(201,168,76,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 45%, rgba(201,168,76,0.2) 0%, transparent 100%),
+      radial-gradient(2px 2px at 35% 10%, rgba(201,168,76,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 35%, rgba(240,208,128,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 90%, rgba(201,168,76,0.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 15% 50%, rgba(201,168,76,0.35) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Vignette */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.7) 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    text-align: center;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 2.5rem;
+  }
+
+  .sigil {
+    font-size: 2.5rem;
+    color: var(--gold);
+    letter-spacing: 0.3em;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 0 20px rgba(201,168,76,0.5);
+  }
+
+  h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    color: var(--gold-light);
+    text-shadow: 0 0 30px rgba(201,168,76,0.4), 0 0 60px rgba(201,168,76,0.2);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+  }
+
+  .subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.35em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .divider {
+    width: 200px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 1rem auto;
+  }
+
+  /* Spread selector */
+  .spread-selector {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .spread-btn {
+    background: transparent;
+    border: 1px solid var(--gold-dim);
+    color: var(--text-dim);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    padding: 0.5rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+  }
+
+  .spread-btn:hover, .spread-btn.active {
+    border-color: var(--gold);
+    color: var(--gold-light);
+    background: rgba(201,168,76,0.07);
+    box-shadow: 0 0 15px rgba(201,168,76,0.15);
+  }
+
+  /* Question input */
+  .question-area {
+    margin-bottom: 2rem;
+  }
+
+  .question-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.6rem;
+  }
+
+  .question-input {
+    background: rgba(255,255,255,0.03);
+    border: none;
+    border-bottom: 1px solid var(--gold-dim);
+    color: var(--text);
+    font-family: 'IM Fell English', serif;
+    font-size: 1rem;
+    font-style: italic;
+    padding: 0.6rem 1rem;
+    width: 100%;
+    max-width: 500px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .question-input::placeholder { color: rgba(160,144,112,0.4); }
+  .question-input:focus { border-bottom-color: var(--gold); }
+
+  /* Draw button */
+  .draw-btn {
+    position: relative;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    padding: 0.8rem 2.5rem;
+    cursor: pointer;
+    transition: all 0.4s ease;
+    margin-bottom: 2.5rem;
+    overflow: hidden;
+  }
+
+  .draw-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(201,168,76,0.15) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .draw-btn:hover { box-shadow: 0 0 25px rgba(201,168,76,0.3), inset 0 0 15px rgba(201,168,76,0.05); }
+  .draw-btn:hover::before { opacity: 1; }
+  .draw-btn:active { transform: scale(0.98); }
+
+  /* Cards area */
+  .cards-area {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2.5rem;
+    min-height: 280px;
+    align-items: center;
+  }
+
+  /* Deck pile (before drawing) */
+  .deck-pile {
+    position: relative;
+    width: 120px;
+    height: 210px;
+    cursor: pointer;
+    transition: transform 0.3s;
+  }
+
+  .deck-pile:hover { transform: translateY(-5px); }
+
+  .deck-card {
+    position: absolute;
+    width: 120px;
+    height: 210px;
+    border-radius: 8px;
+    border: 1px solid var(--gold-dim);
+    background: linear-gradient(135deg, #0a0a18, #12122a);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  }
+
+  .deck-card:nth-child(1) { transform: rotate(-2deg) translate(-3px, -3px); }
+  .deck-card:nth-child(2) { transform: rotate(1deg) translate(2px, -1px); }
+  .deck-card:nth-child(3) { transform: rotate(0deg); }
+
+  .deck-card-inner {
+    position: absolute;
+    inset: 8px;
+    border: 1px solid var(--gold-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+
+  .deck-symbol {
+    font-size: 2.5rem;
+    color: var(--gold-dim);
+    text-shadow: 0 0 10px rgba(201,168,76,0.3);
+  }
+
+  /* Card flip */
+  .card-wrapper {
+    perspective: 1000px;
+    width: 120px;
+    height: 210px;
+    opacity: 0;
+    transform: translateY(30px);
+    animation: cardAppear 0.6s ease forwards;
+  }
+
+  @keyframes cardAppear {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    cursor: pointer;
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .card.flipped { transform: rotateY(180deg); }
+  .card.reversed-flipped { transform: rotateY(180deg) rotateZ(180deg); }
+
+  .card-face, .card-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 8px;
+    border: 1px solid var(--gold-dim);
+  }
+
+  .card-back {
+    background: linear-gradient(135deg, #0a0a18, #12122a);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+
+  .card-back::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 5px;
+  }
+
+  .card-back-symbol {
+    font-size: 2rem;
+    color: rgba(201,168,76,0.3);
+  }
+
+  .card-face {
+    background: linear-gradient(160deg, #0f0f1e 0%, #1a0f1f 100%);
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8px;
+    box-shadow: 0 0 20px rgba(201,168,76,0.1);
+    overflow: hidden;
+  }
+
+  .card-face::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .card-number {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--gold-dim);
+    z-index: 2;
+    position: relative;
+  }
+
+  .card-arcana-symbol {
+    font-size: 3rem;
+    filter: drop-shadow(0 0 8px rgba(201,168,76,0.4));
+    z-index: 2;
+    position: relative;
+    line-height: 1;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .card-name {
+    font-family: 'Cinzel', serif;
+    font-size: 0.5rem;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    text-align: center;
+    text-transform: uppercase;
+    z-index: 2;
+    position: relative;
+    line-height: 1.3;
+  }
+
+  .reversed-tag {
+    font-family: 'Cinzel', serif;
+    font-size: 0.42rem;
+    letter-spacing: 0.1em;
+    color: #8b4513;
+    margin-top: 2px;
+    z-index: 2;
+    position: relative;
+  }
+
+  /* Position labels */
+  .position-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+    text-align: center;
+  }
+
+  .card-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Reading area */
+  .reading-area {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.6s ease 1s;
+    border-top: 1px solid rgba(201,168,76,0.2);
+    padding-top: 2rem;
+  }
+
+  .reading-area.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reading-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-reading {
+    background: rgba(201,168,76,0.03);
+    border: 1px solid rgba(201,168,76,0.1);
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 1rem;
+    text-align: left;
+    transition: all 0.3s;
+    opacity: 0;
+    animation: fadeSlide 0.5s ease forwards;
+  }
+
+  @keyframes fadeSlide {
+    to { opacity: 1; }
+  }
+
+  .card-reading:hover {
+    border-color: rgba(201,168,76,0.25);
+    background: rgba(201,168,76,0.05);
+  }
+
+  .reading-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .reading-symbol { font-size: 1.5rem; }
+
+  .reading-card-info h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+  }
+
+  .reading-card-info .reading-position {
+    font-size: 0.65rem;
+    color: var(--gold-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .reading-text {
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+
+  .reset-btn {
+    background: transparent;
+    border: none;
+    color: var(--gold-dim);
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 0.5rem 1rem;
+    margin-top: 1.5rem;
+    transition: color 0.3s;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    transition: all 0.3s;
+  }
+
+  .reset-btn:hover {
+    color: var(--gold);
+    text-decoration-color: var(--gold-dim);
+  }
+
+  /* Glow pulse on draw */
+  @keyframes glowPulse {
+    0% { box-shadow: 0 0 5px rgba(201,168,76,0.2); }
+    50% { box-shadow: 0 0 30px rgba(201,168,76,0.5), 0 0 60px rgba(201,168,76,0.2); }
+    100% { box-shadow: 0 0 5px rgba(201,168,76,0.2); }
+  }
+
+  .drawing { animation: glowPulse 1s ease; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="sigil">✦ ✧ ✦</div>
+    <h1>ARCANA</h1>
+    <div class="subtitle">El Oráculo del Tarot Mayor</div>
+    <div class="divider"></div>
+  </header>
+
+  <!-- Spread selector -->
+  <div class="spread-selector">
+    <button class="spread-btn active" data-spread="1">Una Carta</button>
+    <button class="spread-btn" data-spread="3">Pasado · Presente · Futuro</button>
+    <button class="spread-btn" data-spread="5">Cruz Celta</button>
+  </div>
+
+  <!-- Question -->
+  <div class="question-area">
+    <label class="question-label">Formula tu pregunta al universo</label>
+    <input class="question-input" type="text" placeholder="¿Qué deseas saber...?" maxlength="100" />
+  </div>
+
+  <!-- Draw button -->
+  <button class="draw-btn" id="drawBtn">✦ Revelar las Cartas ✦</button>
+
+  <!-- Cards -->
+  <div class="cards-area" id="cardsArea">
+    <div class="deck-pile" id="deckPile">
+      <div class="deck-card"><div class="deck-card-inner"><div class="deck-symbol">☽</div></div></div>
+      <div class="deck-card"><div class="deck-card-inner"><div class="deck-symbol">☽</div></div></div>
+      <div class="deck-card"><div class="deck-card-inner"><div class="deck-symbol">☽</div></div></div>
+    </div>
+  </div>
+
+  <!-- Reading -->
+  <div class="reading-area" id="readingArea">
+    <div class="reading-title">✦ La Interpretación ✦</div>
+    <div id="readingContent"></div>
+    <button class="reset-btn" id="resetBtn">⟳ Consultar de nuevo</button>
+  </div>
+</div>
+
+<script>
+const MAJOR_ARCANA = [
+  { num: "0", name: "El Loco", symbol: "🃏", keywords: ["libertad", "inicio", "espontaneidad"], 
+    upright: "Un nuevo comienzo se abre ante ti. El universo te invita a dar ese salto de fe con el corazón abierto, sin miedo al vacío. La inocencia y la confianza son tus mayores aliados.",
+    reversed: "La imprudencia o el miedo paralizan tu avance. Quizás evitas responsabilidades o te niegas a crecer. Es momento de reflexionar antes de actuar." },
+  { num: "I", name: "El Mago", symbol: "🌟", keywords: ["voluntad", "poder", "manifestación"],
+    upright: "Tienes todas las herramientas necesarias para crear lo que deseas. Tu voluntad es poderosa y el momento es propicio para actuar con intención y claridad.",
+    reversed: "La manipulación o el talento desperdiciado bloquean tu camino. Desconfía de quien promete demasiado. Recupura tu fuerza interior." },
+  { num: "II", name: "La Sacerdotisa", symbol: "🌙", keywords: ["intuición", "misterio", "conocimiento oculto"],
+    upright: "Escucha la voz silenciosa de tu interior. Los misterios se revelan solo a quienes saben esperar. El conocimiento que buscas reside en tu propia profundidad.",
+    reversed: "Ignoras tus instintos o te dejas llevar por lo superficial. Hay secretos que no se han revelado aún. Practica la quietud y el silencio interior." },
+  { num: "III", name: "La Emperatriz", symbol: "🌿", keywords: ["abundancia", "fertilidad", "creación"],
+    upright: "Un tiempo de abundancia, creatividad y florecimiento. La vida te ofrece sus frutos. Cultiva la belleza, la sensualidad y la conexión con la naturaleza.",
+    reversed: "Bloqueo creativo o dependencia excesiva. Podrías estar sofocando tu propia expresión o la de alguien cercano. Busca el equilibrio entre dar y recibir." },
+  { num: "IV", name: "El Emperador", symbol: "⚔️", keywords: ["autoridad", "estructura", "poder"],
+    upright: "La firmeza y la disciplina son tus aliadas. Es tiempo de establecer orden y asumir el liderazgo con responsabilidad. Tu voluntad puede construir cimientos duraderos.",
+    reversed: "El autoritarismo o la rigidez excesiva crean obstáculos. Quizás abusas del control o, por el contrario, te falta autodisciplina. Busca el equilibrio." },
+  { num: "V", name: "El Hierofante", symbol: "✝️", keywords: ["tradición", "sabiduría", "guía espiritual"],
+    upright: "Busca consejo en la sabiduría tradicional o en un mentor. Los rituales y la comunidad ofrecen estructura y sentido. La fe en algo mayor que tú mismo te sostiene.",
+    reversed: "El dogmatismo o la conformidad ciega te limitan. Es tiempo de cuestionar las reglas establecidas y encontrar tu propia verdad espiritual." },
+  { num: "VI", name: "Los Amantes", symbol: "♥️", keywords: ["amor", "elección", "unión"],
+    upright: "Una elección importante se presenta, quizás relacionada con el amor o los valores. La armonía y la conexión profunda son posibles. Escucha tu corazón.",
+    reversed: "Desacuerdo, elecciones equivocadas o ruptura de valores. Podrías estar actuando en contra de tus verdaderas convicciones. Reconsidera tus decisiones." },
+  { num: "VII", name: "El Carro", symbol: "🏆", keywords: ["triunfo", "determinación", "movimiento"],
+    upright: "La victoria está al alcance de quien mantiene el control y la determinación. Avanza con confianza. Tu fuerza de voluntad puede superar cualquier obstáculo.",
+    reversed: "Falta de dirección o derrota por exceso de ego. Las fuerzas opuestas te dispersan. Recupera el enfoque antes de continuar." },
+  { num: "VIII", name: "La Fuerza", symbol: "🦁", keywords: ["coraje", "paciencia", "dominio interior"],
+    upright: "La verdadera fuerza no es violencia sino dominio del propio ser. Con compasión y valor puedes domar las bestias interiores. Eres más poderoso de lo que crees.",
+    reversed: "La debilidad o el abuso de poder desequilibran tu camino. Miedos no resueltos o falta de confianza te frenan. Trabaja tu mundo interior." },
+  { num: "IX", name: "El Ermitaño", symbol: "🕯️", keywords: ["soledad", "búsqueda interior", "sabiduría"],
+    upright: "Un período de retiro y reflexión profunda te lleva a la sabiduría. La soledad elegida es un don. La luz que buscas solo se encuentra en tu propio interior.",
+    reversed: "El aislamiento excesivo o la negativa a buscar ayuda. Podrías estar perdido en tus propios pensamientos. Permite que otros iluminen tu camino." },
+  { num: "X", name: "La Rueda de la Fortuna", symbol: "☸️", keywords: ["destino", "cambio", "ciclos"],
+    upright: "Un giro favorable del destino está en marcha. Los ciclos de la vida traen oportunidades. Acepta el cambio con gracia y apertura.",
+    reversed: "Resistencia al cambio o mala suerte persistente. El ciclo actual es desafiante, pero no eterno. Aprende la lección y aguarda el próximo giro." },
+  { num: "XI", name: "La Justicia", symbol: "⚖️", keywords: ["equilibrio", "verdad", "karma"],
+    upright: "La verdad prevalece y el karma actúa con precisión. Las decisiones deben tomarse con honestidad e imparcialidad. Lo que das, recibirás.",
+    reversed: "Injusticia, deshonestidad o consecuencias evadidas que tarde o temprano llegan. Reflexiona sobre tus acciones y su impacto en otros." },
+  { num: "XII", name: "El Colgado", symbol: "🔄", keywords: ["sacrificio", "nueva perspectiva", "pausa"],
+    upright: "Un cambio de perspectiva transformador llega a través del sacrificio o la espera. Lo que parece una derrota es en realidad una revelación. Suéltate al río.",
+    reversed: "Sacrificio inútil o negativa a ver las cosas de otro modo. Te aferras a lo que debes soltar. El martirio voluntario no te sirve." },
+  { num: "XIII", name: "La Muerte", symbol: "🌑", keywords: ["transformación", "fin", "renacimiento"],
+    upright: "No temas: esta carta habla de transformación profunda, no de muerte física. Algo llega a su fin para que algo nuevo nazca. El renacimiento requiere dejar ir.",
+    reversed: "Resistencia al cambio inevitable. Te aferras a lo que ya murió. La transformación vendrá de todas formas; mejor recibirla conscientemente." },
+  { num: "XIV", name: "La Templanza", symbol: "✨", keywords: ["equilibrio", "moderación", "alquimia"],
+    upright: "La paciencia y la moderación crean la alquimia perfecta. Fusionando opuestos encuentras la armonía. Un flujo natural y sanador guía tu camino.",
+    reversed: "Desequilibrio, exceso o impaciencia. Las fuerzas que debieran fluir están en conflicto. Busca el punto medio y la serenidad." },
+  { num: "XV", name: "El Diablo", symbol: "🔥", keywords: ["atadura", "sombra", "materialismo"],
+    upright: "Examina las cadenas que tú mismo has forjado. Las adicciones, miedos o relaciones tóxicas tienen su origen en tu propio interior. La liberación comienza con reconocerlas.",
+    reversed: "Un despertar y liberación de ataduras. Estás comenzando a ver las cadenas que te aprisionan. La libertad es posible cuando enfrentas tu sombra." },
+  { num: "XVI", name: "La Torre", symbol: "⚡", keywords: ["ruptura", "revelación", "caos"],
+    upright: "Una sacudida repentina destruye lo falso para revelar la verdad. Aunque doloroso, este colapso es necesario. Sobre los escombros se construye algo auténtico.",
+    reversed: "Evitando el inevitable colapso o viviendo un caos interno prolongado. Resistes el cambio que podría liberarte. La tormenta interior pide ser atendida." },
+  { num: "XVII", name: "La Estrella", symbol: "⭐", keywords: ["esperanza", "inspiración", "renovación"],
+    upright: "Tras la tormenta, la estrella guía. La esperanza, la inspiración y la fe en el futuro iluminan tu camino. Confía en el universo y en tu propio ser.",
+    reversed: "Desesperanza o desconexión de tu propia luz interior. Podrías sentirte perdido o sin inspiración. Recuerda que la estrella sigue brillando aunque no la veas." },
+  { num: "XVIII", name: "La Luna", symbol: "🌕", keywords: ["ilusión", "inconsciente", "miedo"],
+    upright: "El mundo de los sueños y el inconsciente te habla. Las ilusiones pueden confundirte, pero también hay mensajes valiosos en las sombras. Confía en tu intuición.",
+    reversed: "Confusión, mentiras o miedos irracionales que se disuelven. La bruma comienza a despejarse. Distingue la ilusión de la realidad con calma." },
+  { num: "XIX", name: "El Sol", symbol: "☀️", keywords: ["éxito", "alegría", "vitalidad"],
+    upright: "La luz y el éxito brillan sobre ti. Un tiempo de alegría, claridad y vitalidad. Todo lo que emprendas tendrá el favor del cosmos. Celebra tu existencia.",
+    reversed: "Sombras temporales velan el sol. Tristeza, baja energía o exceso de optimismo sin base real. El sol volverá; por ahora, cuídate con amor." },
+  { num: "XX", name: "El Juicio", symbol: "📯", keywords: ["renacimiento", "llamado", "absolución"],
+    upright: "Un llamado profundo te despierta a tu verdadero propósito. Es tiempo de juzgarte con compasión, soltar el pasado y renacer transformado. El universo te convoca.",
+    reversed: "Negativa a responder el llamado interior o el peso del juicio propio. Dudas o errores del pasado te encadenan. Perdónate y avanza." },
+  { num: "XXI", name: "El Mundo", symbol: "🌍", keywords: ["completitud", "logro", "integración"],
+    upright: "El ciclo se completa con plenitud y celebración. Has integrado todas las lecciones. El éxito, la realización y la armonía son tuyos. Un nuevo ciclo se avecina.",
+    reversed: "Incompletitud o sensación de haber llegado casi pero no del todo. Revisa qué falta para cerrar este ciclo. La plenitud está cerca." },
+];
+
+const SPREAD_POSITIONS = {
+  1: ["El Mensaje"],
+  3: ["Pasado", "Presente", "Futuro"],
+  5: ["Situación", "Desafío", "Base", "Corona", "Resultado"]
+};
+
+let currentSpread = 1;
+let drawn = false;
+
+// Spread buttons
+document.querySelectorAll('.spread-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (drawn) return;
+    document.querySelectorAll('.spread-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSpread = parseInt(btn.dataset.spread);
+  });
+});
+
+document.getElementById('drawBtn').addEventListener('click', drawCards);
+document.getElementById('resetBtn').addEventListener('click', reset);
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function drawCards() {
+  if (drawn) return;
+  drawn = true;
+
+  const btn = document.getElementById('drawBtn');
+  btn.disabled = true;
+  btn.textContent = '✦ Las cartas hablan ✦';
+  btn.classList.add('drawing');
+
+  const area = document.getElementById('cardsArea');
+  area.innerHTML = '';
+
+  const shuffled = shuffle(MAJOR_ARCANA);
+  const positions = SPREAD_POSITIONS[currentSpread];
+  const selectedCards = shuffled.slice(0, currentSpread).map(c => ({
+    ...c,
+    reversed: Math.random() < 0.3
+  }));
+
+  selectedCards.forEach((card, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'card-slot';
+
+    if (currentSpread > 1) {
+      const label = document.createElement('div');
+      label.className = 'position-label';
+      label.textContent = positions[i];
+      slot.appendChild(label);
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'card-wrapper';
+    wrapper.style.animationDelay = `${i * 0.2}s`;
+
+    wrapper.innerHTML = `
+      <div class="card" id="card-${i}">
+        <div class="card-back">
+          <div class="deck-card-inner">
+            <div class="card-back-symbol">☽</div>
+          </div>
+        </div>
+        <div class="card-face">
+          <div class="card-number">${card.num}</div>
+          <div class="card-arcana-symbol">${card.symbol}</div>
+          <div>
+            <div class="card-name">${card.name}</div>
+            ${card.reversed ? '<div class="reversed-tag">↑ INVERTIDA</div>' : ''}
+          </div>
+        </div>
+      </div>
+    `;
+
+    slot.appendChild(wrapper);
+    area.appendChild(slot);
+
+    // Auto-flip after delay
+    setTimeout(() => {
+      const cardEl = document.getElementById(`card-${i}`);
+      cardEl.classList.add(card.reversed ? 'reversed-flipped' : 'flipped');
+    }, 600 + i * 300);
+  });
+
+  // Show reading
+  setTimeout(() => {
+    showReading(selectedCards, positions);
+  }, 600 + currentSpread * 300 + 400);
+}
+
+function showReading(cards, positions) {
+  const area = document.getElementById('readingArea');
+  const content = document.getElementById('readingContent');
+  content.innerHTML = '';
+
+  cards.forEach((card, i) => {
+    const div = document.createElement('div');
+    div.className = 'card-reading';
+    div.style.animationDelay = `${i * 0.15}s`;
+
+    const interpretation = card.reversed ? card.reversed : card.upright;
+    const posLabel = currentSpread > 1 ? positions[i] : '';
+
+    div.innerHTML = `
+      <div class="reading-card-header">
+        <div class="reading-symbol">${card.symbol}</div>
+        <div class="reading-card-info">
+          <h3>${card.name}${card.reversed ? ' (Invertida)' : ''}</h3>
+          ${posLabel ? `<div class="reading-position">${posLabel}</div>` : ''}
+        </div>
+      </div>
+      <p class="reading-text">${card.reversed ? card.reversed : card.upright}</p>
+    `;
+
+    content.appendChild(div);
+  });
+
+  area.classList.add('visible');
+}
+
+function reset() {
+  drawn = false;
+  const area = document.getElementById('cardsArea');
+  area.innerHTML = `
+    <div class="deck-pile" id="deckPile">
+      <div class="deck-card"><div class="deck-card-inner"><div class="deck-symbol">☽</div></div></div>
+      <div class="deck-card"><div class="deck-card-inner"><div class="deck-symbol">☽</div></div></div>
+      <div class="deck-card"><div class="deck-card-inner"><div class="deck-symbol">☽</div></div></div>
+    </div>
+  `;
+  document.getElementById('readingArea').classList.remove('visible');
+  document.getElementById('readingContent').innerHTML = '';
+  const btn = document.getElementById('drawBtn');
+  btn.disabled = false;
+  btn.textContent = '✦ Revelar las Cartas ✦';
+  btn.classList.remove('drawing');
+  document.querySelector('.question-input').value = '';
+}
+</script>
+
+<script>
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(reg => console.log('SW registrado:', reg.scope))
+      .catch(err => console.log('SW error:', err));
+  });
+}
+
+// Install prompt (Android/Chrome)
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  showInstallBanner();
+});
+
+function showInstallBanner() {
+  if (window.matchMedia('(display-mode: standalone)').matches) return;
+  const banner = document.createElement('div');
+  banner.id = 'install-banner';
+  banner.style.cssText = `
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: rgba(8,8,16,0.97); border: 1px solid #c9a84c;
+    padding: 0.8rem 1.2rem; display: flex; align-items: center; gap: 0.8rem;
+    z-index: 1000; box-shadow: 0 0 30px rgba(201,168,76,0.25);
+    max-width: 340px; width: 90%;
+  `;
+  banner.innerHTML = `
+    <img src="icon-192.png" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"/>
+    <div style="flex:1;min-width:0">
+      <div style="font-family:'Cinzel',serif;font-size:0.6rem;letter-spacing:0.15em;color:#c9a84c;">INSTALAR APP</div>
+      <div style="font-family:'IM Fell English',serif;font-size:0.75rem;color:#a09070;font-style:italic;">Añadir Arcana a tu pantalla de inicio</div>
+    </div>
+    <button onclick="installApp()" style="background:transparent;border:1px solid #c9a84c;color:#f0d080;font-family:'Cinzel',serif;font-size:0.58rem;letter-spacing:0.1em;padding:0.4rem 0.7rem;cursor:pointer;flex-shrink:0">Instalar</button>
+    <button onclick="document.getElementById('install-banner').remove()" style="background:transparent;border:none;color:#7a6530;font-size:1.3rem;cursor:pointer;line-height:1;flex-shrink:0">×</button>
+  `;
+  document.body.appendChild(banner);
+}
+
+async function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  const b = document.getElementById('install-banner');
+  if (b) b.remove();
+}
+</script>
+</body>
+</html>
